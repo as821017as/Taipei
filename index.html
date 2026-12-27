@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>台北樂齡交通幫手</title>
+<meta name="claude:search" content="給長輩用的台北交通指引網頁。點選飯店與景點，即可看捷運搭乘步驟、出口選擇、步行帶路與語音朗讀。大字大按鈕，內容為示範資料。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
+<style>
+html:not(.js) section,html:not(.js) .btn.fixed{display:none}.js #static{display:none}
+*{box-sizing:border-box}body{margin:0}h1,h2,p{margin:0}button,input,select{font:inherit;color:inherit;cursor:pointer}img{max-width:100%;height:auto}[hidden]{display:none}
+main{display:block}.max-w-2xl{max-width:42rem}.mx-auto{margin-left:auto;margin-right:auto;display:block}.p-4{padding:1rem}.p-3{padding:.75rem}.px-0{padding-left:0!important;padding-right:0!important}
+.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.ml-2{margin-left:.5rem}.block{display:block}.flex{display:flex}.items-center{align-items:center}.gap-3{gap:.75rem}.shrink-0{flex-shrink:0}
+.w-full{width:100%}.w-12{width:3rem}.w-14{width:3.5rem!important}.w-56{width:14rem}.h-24{height:6rem}.fixed{position:fixed}.right-3{right:.75rem}.left-3{left:.75rem}.float-right{float:right}
+.text-2xl{font-size:1.5rem;line-height:1.5}.text-3xl{font-size:1.875rem;line-height:1.4}.text-4xl{font-size:2.25rem;line-height:1.3}.font-black{font-weight:900}.text-center{text-align:center;text-decoration:none;color:var(--ink)}
+.text-white{color:#fff!important}.text-black{color:#000!important}.bg-yellow-200{background:#fef08a!important}.bg-yellow-300{background:#fde047}.\!bg-emerald-700{background:#047857!important}.\!bg-red-700{background:#b91c1c!important}.\!bg-yellow-200{background:#fef08a!important}.\!text-black{color:#000!important}.\!text-white{color:#fff!important}
+.rounded-xl{border-radius:.75rem}.border-8{border:8px solid}.border-red-700{border-color:#b91c1c}.\!border-4{border-width:4px!important}.\!border-orange-600{border-color:#ea580c!important}.cursor-pointer{cursor:pointer}
+.\!min-h-\[72px\]{min-height:72px!important}.min-h-\[56px\]{min-height:56px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:root{--bg:#fdf8e8;--card:#fff;--ink:#14213d;--line:#8a7f62;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121722;--card:#1d2535;--ink:#f8f3e3;--line:#8e98ac;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121722;--card:#1d2535;--ink:#f8f3e3;--line:#8e98ac;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{background:var(--bg);color:var(--ink);font:500 20px/1.7 'Noto Sans TC',sans-serif}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.btn{min-height:56px;padding:8px 16px;border:2px solid var(--ink);border-radius:14px;font-weight:900;background:var(--card)}
+.on{background:var(--ink);color:var(--bg)}
+input{width:100%;min-height:60px;font-size:24px;padding:8px 14px;border:3px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
+h2{font-size:28px;font-weight:900;line-height:1.35}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<main class="max-w-2xl mx-auto p-4">
+<h1 class="text-4xl font-black">台北樂齡交通幫手</h1>
+<p class="card !bg-yellow-200 !text-black">示範版：出口、電梯、車廂、票價等是模擬資料。出門請以站內標示和廣播為準，不確定就問站務人員。</p>
+
+<section class="card">
+<h2>🏨 我的住宿飯店（會自動記住）</h2>
+<input id="hotel" aria-label="飯店名稱或地址" placeholder="輸入飯店名稱或地址">
+<label for="hs" class="block mt-3">飯店最近的捷運站（不知道可問櫃台）</label>
+<select id="hs" class="btn w-full text-2xl"></select>
+<p id="saved" role="status"></p>
+<button class="btn w-full !bg-emerald-700 !text-white" onclick="goHome()">🏠 回飯店</button>
+</section>
+<section class="card">
+<h2>📍 目前位置</h2><input id="from" aria-label="目前位置" placeholder="可以打字，或點下面的按鈕">
+<label for="fs" class="block mt-3">打其他地點時，請選最近的捷運站</label><select id="fs" class="btn w-full"></select>
+<button class="btn w-full mt-3" onclick="locate()">📡 用我的定位找最近捷運站</button><p id="loc" role="status"></p>
+<div id="starts" class="grid2"></div>
+</section>
+<section class="card">
+<h2>🎯 想去景點（可以點很多個）</h2>
+<input id="to" aria-label="自己輸入想去的地方" placeholder="自己輸入想去的地方">
+<label for="ts" class="block mt-3">打其他地點時，請選最近的捷運站</label><select id="ts" class="btn w-full"></select>
+<button class="btn w-full mt-3" onclick="addSpot()">➕ 加入這個地方</button><div id="spots" class="grid2"></div>
+<label class="flex items-center gap-3 mt-4 min-h-[56px]"><input type="checkbox" id="back" style="width:32px;min-height:32px" checked>最後回飯店</label>
+<h2 class="mt-2">怎麼去？</h2><div id="modes" class="grid2"></div>
+<button class="btn on w-full mt-4 !min-h-[72px] text-3xl" onclick="plan()">幫我排最順的路</button>
+<button class="btn w-full mt-4 !border-orange-600" onclick="resetAll()">🗑️ 全部清空，重新安排（保留飯店）</button>
+</section>
+<div id="static"><p class="card">這是預覽版，只能閱讀。要排路線、朗讀和定位，請用電腦瀏覽器打開檔案，或打開網址版。步行步驟和出口是示範資料，出門前請先核對。</p><div class="card"><h2>貓空纜車</h2><p><b>🚇 捷運動物園站（2 號出口）</b></p><h3>從車站走到景點</h3><p>↰ 出 2 號出口左轉，跟著「貓空纜車」指標</p><p>🚶 沿人行道走約 500 步，累了就休息</p><p>🚠 纜車動物園站搭乘。常在週一維修、天候不佳會停駛，出發前請查官網</p><h3>逛完走回車站</h3><p>🚠 下纜車後從動物園站出來</p><p>👀 跟著「捷運動物園站」指標走約 500 步</p><p>🚦 過馬路走斑馬線</p><p>🛗 到 2 號出口找電梯進站</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E8%B2%93%E7%A9%BA%E7%BA%9C%E8%BB%8A%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>行天宮</h2><p><b>🚇 捷運行天宮站（3 號出口）</b></p><h3>從車站走到景點</h3><p>↑ 出 3 號出口，沿松江路往民權東路口走</p><p>🚦 看綠燈，走斑馬線或走有電梯的地下道</p><p>🛕 到行天宮，廟門有門檻請抬腳</p><h3>逛完走回車站</h3><p>🛕 從行天宮廟門出來，小心門檻</p><p>👀 找「捷運行天宮站」指標</p><p>🚦 過馬路等綠燈</p><p>🛗 到 3 號出口找電梯進站</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E8%A1%8C%E5%A4%A9%E5%AE%AE%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>龍山寺</h2><p><b>🚇 捷運龍山寺站（1 號出口）</b></p><h3>從車站走到景點</h3><p>↑ 出 1 號出口，穿過艋舺公園約 150 步</p><p>🚦 看紅綠燈，走斑馬線過西園路</p><p>🛕 龍山寺山門有門檻，請抬腳跨過</p><h3>逛完走回車站</h3><p>🛕 從龍山寺山門出來，門檻要抬腳跨過</p><p>🚦 看到綠燈，走斑馬線過西園路</p><p>🌳 進入艋舺公園，直走約 150 步</p><p>👀 找藍線捷運標誌和「1」號出口</p><p>🛗 在出口找電梯進站，找不到就問人</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E9%BE%8D%E5%B1%B1%E5%AF%BA%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>故宮博物院</h2><p><b>🚇 捷運士林站（1 號出口）</b></p><h3>從車站走到景點</h3><p>↱ 出 1 號出口右轉，走到中正路公車站</p><p>🚌 搭「紅30」公車到故宮（約 15 分鐘），上下車抓好扶手</p><p>🖼️ 在故宮正館前下車</p><h3>逛完走回車站</h3><p>🖼️ 從故宮正館出來，往公車站牌走，下階梯要扶扶手，或問服務台無障礙路線</p><p>🚏 找「紅30」站牌，確認方向是往捷運士林站</p><p>🚌 上車刷卡，坐好扶穩（約 15 分鐘）</p><p>🔔 廣播報「捷運士林站」就按鈴下車</p><p>🚦 看紅綠燈，走斑馬線到 1 號出口</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E6%95%85%E5%AE%AE%E5%8D%9A%E7%89%A9%E9%99%A2%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>北投溫泉</h2><p><b>🚇 捷運新北投站（1 號出口）</b></p><h3>從車站走到景點</h3><p>↑ 出站直走到中山路</p><p>🚶 沿北投公園走約 500 步，是緩上坡，累了就休息</p><p>♨️ 到溫泉區。泡湯前先量血壓，不要泡太久</p><h3>逛完走回車站</h3><p>♨️ 從溫泉區出來，先喝水休息，頭不暈再走</p><p>🌳 沿北投公園旁的中山路緩下坡走約 500 步，路面濕滑要慢走</p><p>🚦 過馬路走斑馬線</p><p>🚉 看到新北投站後，從 1 號出口進站</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E5%8C%97%E6%8A%95%E6%BA%AB%E6%B3%89%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>木柵動物園</h2><p><b>🚇 捷運動物園站（1 號出口）</b></p><h3>從車站走到景點</h3><p>↱ 出 1 號出口右轉</p><p>🚶 直走約 200 步到動物園大門</p><p>🦁 園區大又有坡，可搭遊園列車，記得喝水</p><h3>逛完走回車站</h3><p>🦁 從動物園大門出來</p><p>👀 找棕線「捷運動物園站」標誌</p><p>🚶 直走約 200 步到 1 號出口</p><p>🛗 找電梯上樓進站</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E6%9C%A8%E6%9F%B5%E5%8B%95%E7%89%A9%E5%9C%92%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>台北101</h2><p><b>🚇 捷運台北101/世貿站（4 號出口）</b></p><h3>從車站走到景點</h3><p>↑ 出 4 號出口，抬頭就看到 101 大樓</p><p>🚶 直走約 60 步，地面平坦</p><p>🏙️ 從大樓入口進去</p><h3>逛完走回車站</h3><p>🏙️ 從 101 大樓一樓大門出來，找「捷運台北101/世貿站」指標</p><p>↑ 朝捷運指標直走約 60 步，地面平坦</p><p>👀 看到紅線捷運標誌和「4」號出口牌子</p><p>🛗 在 4 號出口搭電梯下樓，找不到就問人</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E5%8F%B0%E5%8C%97101%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>台大醫院</h2><p><b>🚇 捷運台大醫院站（2 號出口）</b></p><h3>從車站走到景點</h3><p>↑ 出 2 號出口，找「台大醫院」指標</p><p>🚦 過馬路走斑馬線，等綠燈</p><p>🏥 到醫院大門，看診先到服務台問路</p><h3>逛完走回車站</h3><p>🏥 從醫院大門出來，找「捷運台大醫院站」指標</p><p>🚦 過馬路等綠燈</p><p>🛗 到 2 號出口找電梯進站</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E5%8F%B0%E5%A4%A7%E9%86%AB%E9%99%A2%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>台大校園</h2><p><b>🚇 捷運公館站（3 號出口）</b></p><h3>從車站走到景點</h3><p>↑ 出 3 號出口，往台大大門方向走</p><p>🚦 看綠燈走斑馬線，留意腳踏車</p><p>🎓 到台大大門。校園很大，累了就休息</p><h3>逛完走回車站</h3><p>🎓 走回台大大門，留意腳踏車</p><p>🚦 過馬路走斑馬線</p><p>🛗 到公館站 3 號出口找電梯進站</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E5%8F%B0%E5%A4%A7%E6%A0%A1%E5%9C%92%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>台北車站</h2><p><b>🚇 捷運台北車站站（M3 號出口）</b></p><h3>從車站走到景點</h3><p>👀 出捷運閘門後，跟著「台鐵／高鐵」指標走</p><p>🛗 找電梯上樓到車站大廳</p><p>🚉 大廳很大，迷路就找服務台</p><h3>逛完走回車站</h3><p>👀 在車站大廳找「捷運」指標</p><p>🛗 搭電梯下樓</p><p>🚇 依紅線或藍線指標走到閘門</p><p><a href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=%E5%8F%B0%E5%8C%97%E8%BB%8A%E7%AB%99%20%E5%8F%B0%E5%8C%97">🗺️ Google 地圖走路路線</a></p></div><div class="card"><h2>捷運站名</h2><p><b>紅線：</b>象山、台北101/世貿、信義安和、大安、大安森林公園、東門、中正紀念堂、台大醫院、台北車站、中山、雙連、民權西路、圓山、劍潭、士林、芝山、明德、石牌、唭哩岸、奇岩、北投、復興崗、忠義、關渡、竹圍、紅樹林、淡水</p><p><b>藍線：</b>頂埔、永寧、土城、海山、亞東醫院、府中、板橋、新埔、江子翠、龍山寺、西門、台北車站、善導寺、忠孝新生、忠孝復興、忠孝敦化、國父紀念館、市政府、永春、後山埤、昆陽、南港、南港展覽館</p><p><b>棕線：</b>動物園、木柵、萬芳社區、萬芳醫院、辛亥、麟光、六張犁、科技大樓、大安、忠孝復興、南京復興、中山國中、松山機場、大直、劍南路、西湖、港墘、文德、內湖、大湖公園、葫洲、東湖、南港軟體園區、南港展覽館</p><p><b>橘線：</b>南勢角、景安、永安市場、頂溪、古亭、東門、忠孝新生、松江南京、行天宮、中山國小、民權西路、大橋頭</p><p><b>綠線：</b>新店、新店區公所、七張、大坪林、景美、萬隆、公館、台電大樓、古亭、中正紀念堂、小南門、西門、北門、中山、松江南京、南京復興、台北小巨蛋、南京三民、松山</p><p><b>新北投支線：</b>北投、新北投</p></div></div>
+<div id="out" aria-live="polite"></div>
+</main>
+<button class="btn fixed right-3 !bg-red-700 !text-white" style="bottom:calc(12px + env(safe-area-inset-bottom))" onclick="window.speechSynthesis&&speechSynthesis.cancel()">⏹ 停止朗讀</button>
+<button class="btn fixed left-3" style="bottom:calc(12px + env(safe-area-inset-bottom))" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆️ 回最上面</button>
+<div class="h-24"></div>
+
+<script>
+const $=id=>document.getElementById(id),hotel=$('hotel'),from=$('from'),to=$('to');
+const RED='象山,台北101/世貿,信義安和,大安,大安森林公園,東門,中正紀念堂,台大醫院,台北車站,中山,雙連,民權西路,圓山,劍潭,士林,芝山,明德,石牌,唭哩岸,奇岩,北投,復興崗,忠義,關渡,竹圍,紅樹林,淡水'.split(',');
+const LINES={紅:{c:'#c8102e',s:RED},藍:{c:'#0064ad',s:'頂埔,永寧,土城,海山,亞東醫院,府中,板橋,新埔,江子翠,龍山寺,西門,台北車站,善導寺,忠孝新生,忠孝復興,忠孝敦化,國父紀念館,市政府,永春,後山埤,昆陽,南港,南港展覽館'.split(',')},棕:{c:'#9b5a1a',s:'動物園,木柵,萬芳社區,萬芳醫院,辛亥,麟光,六張犁,科技大樓,大安,忠孝復興,南京復興,中山國中,松山機場,大直,劍南路,西湖,港墘,文德,內湖,大湖公園,葫洲,東湖,南港軟體園區,南港展覽館'.split(',')},橘:{c:'#c46200',s:'南勢角,景安,永安市場,頂溪,古亭,東門,忠孝新生,松江南京,行天宮,中山國小,民權西路,大橋頭'.split(',')},綠:{c:'#008659',s:'新店,新店區公所,七張,大坪林,景美,萬隆,公館,台電大樓,古亭,中正紀念堂,小南門,西門,北門,中山,松江南京,南京復興,台北小巨蛋,南京三民,松山'.split(',')},新北投支線:{c:'#b0527a',s:['北投','新北投']}};
+// name,別名,station,推薦出口,出站後步行,走去車站
+const P=[
+['貓空纜車','貓空','動物園','2','↰|出 2 號出口左轉，跟著「貓空纜車」指標;🚶|沿人行道走約 500 步，累了就休息;🚠|纜車動物園站搭乘。常在週一維修、天候不佳會停駛，出發前請查官網','🚠|下纜車後從動物園站出來;👀|跟著「捷運動物園站」指標走約 500 步;🚦|過馬路走斑馬線;🛗|到 2 號出口找電梯進站'],
+['行天宮','行天宮','行天宮','3','↑|出 3 號出口，沿松江路往民權東路口走;🚦|看綠燈，走斑馬線或走有電梯的地下道;🛕|到行天宮，廟門有門檻請抬腳','🛕|從行天宮廟門出來，小心門檻;👀|找「捷運行天宮站」指標;🚦|過馬路等綠燈;🛗|到 3 號出口找電梯進站'],
+['龍山寺','龍山','龍山寺','1','↑|出 1 號出口，穿過艋舺公園約 150 步;🚦|看紅綠燈，走斑馬線過西園路;🛕|龍山寺山門有門檻，請抬腳跨過','🛕|從龍山寺山門出來，門檻要抬腳跨過;🚦|看到綠燈，走斑馬線過西園路;🌳|進入艋舺公園，直走約 150 步;👀|找藍線捷運標誌和「1」號出口;🛗|在出口找電梯進站，找不到就問人'],
+['故宮博物院','故宮','士林','1','↱|出 1 號出口右轉，走到中正路公車站;🚌|搭「紅30」公車到故宮（約 15 分鐘），上下車抓好扶手;🖼️|在故宮正館前下車','🖼️|從故宮正館出來，往公車站牌走，下階梯要扶扶手，或問服務台無障礙路線;🚏|找「紅30」站牌，確認方向是往捷運士林站;🚌|上車刷卡，坐好扶穩（約 15 分鐘）;🔔|廣播報「捷運士林站」就按鈴下車;🚦|看紅綠燈，走斑馬線到 1 號出口'],
+['北投溫泉','北投','新北投','1','↑|出站直走到中山路;🚶|沿北投公園走約 500 步，是緩上坡，累了就休息;♨️|到溫泉區。泡湯前先量血壓，不要泡太久','♨️|從溫泉區出來，先喝水休息，頭不暈再走;🌳|沿北投公園旁的中山路緩下坡走約 500 步，路面濕滑要慢走;🚦|過馬路走斑馬線;🚉|看到新北投站後，從 1 號出口進站'],
+['木柵動物園','動物園','動物園','1','↱|出 1 號出口右轉;🚶|直走約 200 步到動物園大門;🦁|園區大又有坡，可搭遊園列車，記得喝水','🦁|從動物園大門出來;👀|找棕線「捷運動物園站」標誌;🚶|直走約 200 步到 1 號出口;🛗|找電梯上樓進站'],
+['台北101','101','台北101/世貿','4','↑|出 4 號出口，抬頭就看到 101 大樓;🚶|直走約 60 步，地面平坦;🏙️|從大樓入口進去','🏙️|從 101 大樓一樓大門出來，找「捷運台北101/世貿站」指標;↑|朝捷運指標直走約 60 步，地面平坦;👀|看到紅線捷運標誌和「4」號出口牌子;🛗|在 4 號出口搭電梯下樓，找不到就問人'],
+['台大醫院','台大醫院','台大醫院','2','↑|出 2 號出口，找「台大醫院」指標;🚦|過馬路走斑馬線，等綠燈;🏥|到醫院大門，看診先到服務台問路','🏥|從醫院大門出來，找「捷運台大醫院站」指標;🚦|過馬路等綠燈;🛗|到 2 號出口找電梯進站'],
+['台大校園','台大','公館','3','↑|出 3 號出口，往台大大門方向走;🚦|看綠燈走斑馬線，留意腳踏車;🎓|到台大大門。校園很大，累了就休息','🎓|走回台大大門，留意腳踏車;🚦|過馬路走斑馬線;🛗|到公館站 3 號出口找電梯進站'],
+['台北車站','台北車站','台北車站','M3','👀|出捷運閘門後，跟著「台鐵／高鐵」指標走;🛗|找電梯上樓到車站大廳;🚉|大廳很大，迷路就找服務台','👀|在車站大廳找「捷運」指標;🛗|搭電梯下樓;🚇|依紅線或藍線指標走到閘門']
+];
+const MODES=['以捷運為主','公車優先','少走路／少轉乘','計程車直達'];let mode=0,picks=[],trip=[];
+const say=t=>{if(!window.speechSynthesis)return alertBox();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.85;speechSynthesis.speak(u)};
+function alertBox(){$('out').insertAdjacentHTML('afterbegin','<p class="card">這台手機無法朗讀。</p>')}
+const speakBtn=()=>`<button class="btn float-right ml-2 !w-14 !px-0 text-2xl" aria-label="大聲唸出來" onclick="say(this.parentElement.querySelector('.say').innerText)">🔊</button>`;
+const card=(title,body,color)=>`<div class="card" ${color?`style="border-left:14px solid ${color}"`:''}>${speakBtn()}<div class="say"><h2>${title}</h2>${body}</div></div>`;
+const rows=a=>a.map(([i,t])=>`<div class="flex gap-3 mt-3"><span class="text-4xl w-12 shrink-0" aria-hidden="true">${i}</span><span>${t}</span></div>`).join('');
+const parse=s=>s.split(';').map(x=>x.split('|'));
+
+const esc=t=>t.replace(/[<>&"';|]/g,' ');
+const home=()=>hotel.value.trim()&&hs.value?[esc(hotel.value.trim()),'',hs.value,'','🗺️|出站後看站內地圖或問站務人員，哪個出口最靠近飯店;🏨|走到您的飯店','🏨|請飯店櫃台指引最近的捷運站入口;🛗|找有電梯的出口進站']:null;
+const custom=(n,s)=>[n,'',s,'','🗺️|出站後看站內地圖，或問站務人員走哪個出口;🚶|前往'+n,'🗺️|出發前先問櫃台或路人：'+s+'站怎麼走;🚦|過馬路走斑馬線，等綠燈;👀|找捷運標誌和「'+s+'站」指標;🛗|找有電梯的出口進站'];
+const find=(v,s=fs.value)=>{v=esc(v.trim());if(!v)return null;const h=home();if(h&&v==h[0])return h;const p=P.find(p=>v==p[0]||v==p[1]);if(p)return p;const st=Object.values(LINES).flatMap(l=>l.s).find(x=>v==x||v==x+'站')||s;return st?custom(v,st):null};
+function addSpot(){const p=find(to.value,ts.value);if(!p)return msg('請輸入想去的地方，並選最近的捷運站。');let i=P.findIndex(x=>x[0]==p[0]);if(i<0)i=P.push(p)-1;if(!picks.includes(i))picks.push(i);to.value=ts.value='';buttons()}
+function buttons(){
+$('starts').innerHTML=`<button class="btn" onclick="startHome()">🏨 我的飯店</button>`+P.map((p,i)=>`<button class="btn" onclick="from.value=P[${i}][0]">${p[0]}</button>`).join('');
+$('spots').innerHTML=P.map((p,i)=>{const on=picks.includes(i);return `<button class="btn ${on?'on':''}" aria-pressed="${on}" onclick="pick(${i})">${on?'✔ ':''}${p[0]}<br><small>🚇 ${p[2]}站</small></button>`}).join('');
+$('modes').innerHTML=MODES.map((m,i)=>`<button class="btn ${i==mode?'on':''}" aria-pressed="${i==mode}" onclick="mode=${i};buttons();if(trip.length)show()">${i==mode?'✔ ':''}${m}</button>`).join('')}
+function pick(i){picks=picks.includes(i)?picks.filter(x=>x!=i):[...picks,i];buttons()}
+function startHome(){const h=home();h?from.value=h[0]:msg('請先輸入飯店，並選最近的捷運站。')}
+function save(){try{localStorage.setItem('myHotel',JSON.stringify([hotel.value,hs.value]));$('saved').textContent=home()?'✔ 已記住，下次打開還在':''}catch(e){$('saved').textContent='這個瀏覽器無法記住飯店'}}
+function msg(t){trip=[];$('out').innerHTML=`<p class="card !border-orange-600 font-black">⚠️ ${t}</p>`;$('out').scrollIntoView()}
+function route(a,b){ // 找最少站數的路
+const q=[[a,[]]],seen={[a]:1};
+while(q.length){const[s,path]=q.shift();if(s==b){const legs=[];for(const[l,x,y]of path){const g=legs.at(-1);g&&g.l==l?g.st.push(y):legs.push({l,st:[x,y]})}return legs}
+for(const l in LINES){const S=LINES[l].s,i=S.indexOf(s);if(i<0)continue;for(const n of[S[i-1],S[i+1]])if(n&&!seen[n]){seen[n]=1;q.push([n,[...path,[l,s,n]]])}}}}
+
+const info=(A,B)=>{const legs=A[2]==B[2]?[]:route(A[2],B[2]),n=legs.reduce((t,g)=>t+g.st.length-1,0);return{A,B,legs,n,cost:n*2+Math.max(0,legs.length-1)*(mode==2?20:5)}};
+function best(start,list,end){let top,min=1e9;(function go(at,left,path,c){if(c>=min)return;if(!left.length){const t=c+(end?info(at,end).cost:0);if(t<min){min=t;top=end?[...path,end]:path}return}left.forEach((p,i)=>go(p,left.filter((_,j)=>j!=i),[...path,p],c+info(at,p).cost))})(start,list,[start],0);return top}
+function plan(){if(to.value.trim()){addSpot();if(to.value)return}
+const A=find(from.value),h=home();
+if(!A)return msg('請填「目前位置」；如果是其他地點，請再選最近的捷運站。');
+const list=picks.map(i=>P[i]).filter(p=>p[0]!=A[0]);
+if(!list.length)return msg('請至少點一個想去的景點。');
+if($('back').checked&&!h)return msg('要回飯店，請先輸入飯店並選捷運站；或取消「最後回飯店」。');
+trip=best(A,list,$('back').checked?h:null);show()}
+function goHome(){const h=home(),A=find(from.value);if(!h)return msg('請先輸入飯店，並選最近的捷運站。');if(!A||A[0]==h[0])return msg('請先點選您現在的位置。');trip=[A,h];show()}
+const door=(p)=>p[3]?`${p[3]} 號出口`:'最靠近目的地的出口';
+// Google 地圖連結（景點座標為約略值）
+const LL={'台大醫院':'25.0410,121.5165','台大校園':'25.0174,121.5398','台北車站':'25.0478,121.5170','台北101':'25.0338,121.5645','故宮博物院':'25.1019,121.5485','貓空纜車':'24.9960,121.5761','行天宮':'25.0631,121.5339','木柵動物園':'24.9986,121.5810','龍山寺':'25.0369,121.4999','北投溫泉':'25.1366,121.5071'};
+const stn=p=>`捷運${p[2]}站 台北`,q=p=>p[0]=='我的位置'?'':p[0]+' 台北';
+function gmap(o,d,p,label){const e=encodeURIComponent,s=XY.find(x=>x[0]==p[2]),ll=LL[p[0]]||(s&&s[1]+','+s[2]);
+const link=(u,t)=>`<a class="btn block text-center mt-3" target="_blank" rel="noopener" href="${u}">${t}</a>`;
+return `<details class="card"><summary class="min-h-[56px] text-2xl font-black cursor-pointer">🗺️ 出門前先看一次（點我打開）</summary>`+link(`https://www.google.com/maps/dir/?api=1${o?'&origin='+e(o):''}&destination=${e(d)}&travelmode=walking`,'🚶 看走路路線')+(ll?link(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`,`👀 看${LL[p[0]]?label:p[2]+'站'}附近街景`):'')+'<p>街景裡點地上的箭頭可以往前走。看完回到這一頁。</p>'+photo(p[2]+'站出入口')+(p[0]=='我的位置'?'':photo(p[0]))+'</details>'}
+function photo(k){let v='';try{v=localStorage.getItem('photo:'+k)||''}catch(e){}
+return `<div class="mt-4"><p class="font-black text-2xl">📷 ${k}</p><img data-k="${k}" alt="${k}的照片" class="w-full rounded-xl" ${v?`src="${v}"`:'hidden'}><a class="btn block text-center mt-3" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent('台北 '+k)}">🔍 上網看照片</a><label class="btn block text-center mt-3">➕ 放上家人拍的照片<input type="file" accept="image/*" class="sr-only" data-k="${k}" onchange="addPhoto(this)"></label></div>`}
+function addPhoto(el){const f=el.files[0],k=el.dataset.k;if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,800/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const v=c.toDataURL('image/jpeg',.7);document.querySelectorAll('img[data-k]').forEach(x=>{if(x.dataset.k==k){x.src=v;x.hidden=false}});try{localStorage.setItem('photo:'+k,v)}catch(e){alertPhoto(el)}};im.onerror=()=>alertPhoto(el);im.src=r.result};r.readAsDataURL(f)}
+function alertPhoto(el){el.parentElement.insertAdjacentHTML('afterend','<p class="font-black">⚠️ 這張照片無法儲存，請換一張或刪少一些照片。</p>')}
+function resetAll(){window.speechSynthesis&&speechSynthesis.cancel();picks=[];trip=[];P.length=10;mode=0;from.value=to.value='';fs.innerHTML=ts.innerHTML=hs.innerHTML;$('loc').textContent=$('out').innerHTML='';$('back').checked=true;buttons();window.scrollTo({top:0,behavior:'smooth'})}
+function show(){
+const legs=trip.slice(1).map((B,i)=>info(trip[i],B)),total=legs.reduce((t,l)=>t+l.cost+20,0);
+let h=card(`建議順序（交通約 ${total} 分鐘，不含遊玩）`,rows(trip.map((p,i)=>[i?i+'.':'📍',`${p[0]}（${p[2]}站）`])));
+if(mode==1)h+=card('公車提醒','<p>示範版沒有完整公車路線，仍列捷運走法。可撥 1999 詢問低地板公車。</p>');
+legs.forEach((l,k)=>{const{A,B}=l;let body;
+if(mode==3)body=card('🚖 給司機看',`<p class="text-3xl font-black">我要到<br>${B[0]}</p><p>車資約 ${100+l.n*25} 元（模擬）</p>`);
+else if(!l.legs.length)body=card(`🚶 ${k?'逛完':'離開'}${A[0]}，走到${B[0]}`,`<p>兩地都在${A[2]}站附近，不用搭捷運。走不動就搭計程車。</p>`+rows([...parse(A[5]).slice(0,-1),['🚉',`到${A[2]}站旁不用進站，接著照下面走`],...parse(B[4])]));
+else{body=`<div class="card !border-4 text-2xl font-black">${speakBtn()}<div class="say"><p>🟢 進站：${A[2]}站<br>從${door(A)}進去</p><p class="mt-3">🔴 出站：${B[2]}站<br>走${door(B)}出來</p><p>全票約 ${Math.min(65,20+Math.max(0,l.n-3)*3)} 元（估算）</p></div></div>`;
+body+=card(`🚶 ${k?'逛完':'從'}${A[0]}${k?'，':''}走到${A[2]}站`,rows(parse(A[5])));body+=gmap(q(A),stn(A),A,'出發地');
+body+=card(`在${A[2]}站刷卡進站`,rows([['♿','走無障礙寬閘門'],['💳','敬老卡或悠遊卡貼感應區，聽到嗶聲再走']]));
+l.legs.forEach((g,j)=>{const L=LINES[g.l],S=L.s,st=g.st,end=S.indexOf(st[1])>S.indexOf(st[0])?S.at(-1):S[0],last=st.at(-1),br=g.l=='新北投支線';
+body+=card(`搭${br?g.l:g.l+'線'}：${st[0]}站 → ${last}站`,`<p class="text-3xl font-black text-white rounded-xl p-3" style="background:${L.c}">往「${end=='大橋頭'?'迴龍或蘆洲':end}」方向</p><p class="text-4xl font-black rounded-xl p-4 mt-3 bg-yellow-300 text-black border-8 border-red-700">🛑 在「${last}站」下車</p>`+rows([['🚇',br?'找最近電梯的車門上車':'建議搭第 3 節車廂第 2 個門（模擬）'],['🔢',`坐 ${st.length-1} 站`],['🔔',st.length>2?`聽到「${st.at(-2)}」就準備下車`:'上車後就準備下車'],['🚪',`預計${S.indexOf(last)%2?'左':'右'}邊開門（模擬），看車門燈號`]]),L.c);
+const nx=l.legs[j+1];if(nx)body+=card(`在${last}站換車`,rows([['🛗','下車後找電梯'],['👣',`跟著${nx.l=='新北投支線'?'新北投支線':nx.l+'線'}的指標走到月台`]]),LINES[nx.l].c)});
+body+=B[3]?`<div class="card"><h2>選${B[2]}站出口</h2><div id="ex${k}" class="grid2"></div></div><div id="exit${k}"></div>`:card(`${B[2]}站出站後`,rows(parse(B[4])))}
+if(mode!=3)body+=gmap(l.legs.length?stn(B):q(A),q(B)||stn(B),B,'目的地');
+h+=`<details class="card" ${k?'':'open'}><summary class="min-h-[56px] text-2xl font-black cursor-pointer">第 ${k+1} 段：${k?'逛完':''}${A[0]} → ${B[0]}<br><small>👇 點這裡看怎麼走</small><br>${mode==3?'計程車':A[2]+'站 → '+B[2]+'站'}</summary>${body}</details>`});
+$('out').innerHTML=h;legs.forEach((l,k)=>{if($('ex'+k))exit(k,0)});$('out').scrollIntoView({behavior:'smooth'})}
+function exit(k,i){
+const B=trip[k+1],rec=B[3];
+// 模擬出口：[號碼,設施,目標方向角度]
+const E=[[rec,0,0],[rec=='1'?'2':'1',1,90],[rec=='3'?'5':'3',2,270]];
+const F=[['🛗 有電梯、♿ 可通行','#046c4e'],['↗️ 只有向上的單向電扶梯和樓梯','#9a5b00'],['⚠️ 只有樓梯！行動不便請勿走這裡','#c2410c']];
+const[no,f,deg]=E[i],dir=deg==0?'正前方':deg==90?'右手邊':'左手邊';
+$('ex'+k).innerHTML=E.map((e,n)=>`<button class="btn text-2xl ${n==i?'on':''}" onclick="exit(${k},${n})">${e[0]} 號出口${n?'':'<br>★推薦'}</button>`).join('');
+const steps=i?[[f==2?'⛔':'🔁',`建議回站內改走 ${rec} 號出口。以下帶路從 ${rec} 號出口開始`],...parse(B[4])]:parse(B[4]);
+$('exit'+k).innerHTML=card(`${B[2]}站 ${no} 號出口`,`<p class="text-2xl font-black text-white rounded-xl p-3" style="background:${F[f][1]}">${F[f][0]}</p><p>${B[0]}大約在出口的${dir}（示意）</p><svg viewBox="0 0 200 200" class="w-56 mx-auto" role="img" aria-label="目標在${dir}" fill="currentColor"><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="3"/><g transform="rotate(${deg} 100 100)"><path d="M100 22l24 36h-14v34H90V58H76z" fill="#c8102e"/></g><rect x="65" y="100" width="70" height="40" rx="8"/><text x="100" y="127" text-anchor="middle" font-size="22" style="fill:var(--card)">出口</text></svg>`)+card('走到目的地',rows(steps))}
+
+$('hs').innerHTML='<option value="">請選捷運站</option>'+[...new Set(Object.values(LINES).flatMap(l=>l.s))].map(n=>`<option value="${n}">${n}站</option>`).join('');
+const hs=$('hs'),fs=$('fs'),ts=$('ts');fs.innerHTML=ts.innerHTML=hs.innerHTML;
+from.oninput=()=>{fs.innerHTML=hs.innerHTML;$('loc').textContent=''};
+// 車站約略座標（紅、藍、棕、橘、綠線和新北投）
+const XY='象山,329,5698;台北101/世貿,330,5637;信義安和,331,5527;大安,330,5435;大安森林公園,332,5353;東門,340,5288;中正紀念堂,327,5183;台大醫院,418,5160;台北車站,463,5176;中山,527,5204;雙連,578,5206;民權西路,628,5193;圓山,713,5201;劍潭,848,5250;士林,935,5262;芝山,1031,5225;明德,1097,5188;石牌,1145,5157;唭哩岸,1208,5062;奇岩,1255,5011;北投,1319,4986;復興崗,1375,4854;忠義,1310,4731;關渡,1255,4671;竹圍,1370,4595;紅樹林,1541,4589;淡水,1678,4457;新北投,1369,5030;頂埔,-399,4205;永寧,-332,4362;土城,-269,4443;海山,-146,4488;亞東醫院,-18,4525;府中,86,4593;板橋,137,4623;新埔,236,4682;江子翠,300,4724;龍山寺,353,4999;西門,421,5083;善導寺,449,5235;忠孝新生,423,5329;忠孝復興,415,5438;忠孝敦化,415,5511;國父紀念館,414,5578;市政府,411,5652;永春,408,5762;後山埤,448,5826;昆陽,504,5933;南港,521,6069;南港展覽館,554,6175;動物園,-18,5795;木柵,-17,5731;萬芳社區,-14,5681;萬芳醫院,-7,5581;辛亥,55,5571;麟光,185,5588;六張犁,238,5531;科技大樓,261,5434;南京復興,522,5440;中山國中,608,5442;松山機場,630,5518;大直,795,5468;劍南路,849,5556;西湖,822,5673;港墘,800,5752;文德,785,5850;內湖,837,5943;大湖公園,838,6022;葫洲,727,6072;東湖,672,6115;南港軟體園區,599,6158;南勢角,-100,5090;景安,-61,5050;永安市場,28,5112;頂溪,138,5154;古亭,264,5228;松江南京,520,5330;行天宮,593,5331;中山國小,626,5265;大橋頭,632,5128;新店,-422,5377;新店區公所,-326,5413;七張,-247,5430;大坪林,-170,5415;景美,-71,5410;萬隆,19,5392;公館,147,5342;台電大樓,208,5283;小南門,355,5109;北門,495,5102;台北小巨蛋,516,5516;南京三民,515,5639;松山,500,5777'.split(';').map(x=>{const[n,a,o]=x.split(',');return[n,25+a/1e4,121+o/1e4]});
+function noLocate(){const p=P.find(x=>x[0]==from.value);fs.innerHTML=p?`<option value="${p[2]}">${p[2]}站</option>`:hs.innerHTML;$('loc').textContent=p?`無法定位。${p[0]}的捷運站是${p[2]}站。`:'無法定位。請點一個景點，或自己選捷運站。'}
+function locate(){if(!navigator.onLine||!navigator.geolocation)return noLocate();$('loc').textContent='定位中，請稍等…';navigator.geolocation.getCurrentPosition(({coords:c})=>{const near=XY.map(([n,a,o])=>[n,Math.round(Math.hypot((a-c.latitude)*111000,(o-c.longitude)*100700))]).sort((a,b)=>a[1]-b[1]).slice(0,3);if(near[0][1]>3000){fs.innerHTML=hs.innerHTML;return $('loc').textContent='附近 3 公里內沒有本頁支援的捷運站，請自己選。'}fs.innerHTML=near.map(([n,d])=>`<option value="${n}">${n}站（直線約${d}公尺）</option>`).join('');from.value='我的位置';$('loc').textContent=`最近的是${near[0][0]}站（只比對紅、藍、棕、橘、綠線和新北投支線，請再確認）`},noLocate,{timeout:10000,enableHighAccuracy:true})}
+try{const v=JSON.parse(localStorage.getItem('myHotel'));if(v){hotel.value=v[0];hs.value=v[1]}}catch(e){}
+hotel.oninput=hs.onchange=save;
+if(home())from.value=home()[0];
+buttons();
+document.documentElement.classList.add('js');
+</script>
+</body>
+</html>
