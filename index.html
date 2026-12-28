@@ -125,12 +125,14 @@ const LL={'台大醫院':'25.0410,121.5165','台大校園':'25.0174,121.5398','�
 const stn=p=>`捷運${p[2]}站 台北`,q=p=>p[0]=='我的位置'?'':p[0]+' 台北';
 function gmap(o,d,p,label){const e=encodeURIComponent,s=XY.find(x=>x[0]==p[2]),ll=LL[p[0]]||(s&&s[1]+','+s[2]);
 const link=(u,t)=>`<a class="btn block text-center mt-3" target="_blank" rel="noopener" href="${u}">${t}</a>`;
-return `<details class="card"><summary class="min-h-[56px] text-2xl font-black cursor-pointer">🗺️ 出門前先看一次（點我打開）</summary>`+link(`https://www.google.com/maps/dir/?api=1${o?'&origin='+e(o):''}&destination=${e(d)}&travelmode=walking`,'🚶 看走路路線')+(ll?link(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`,`👀 看${LL[p[0]]?label:p[2]+'站'}附近街景`):'')+'<p>街景裡點地上的箭頭可以往前走。看完回到這一頁。</p>'+photo(p[2]+'站出入口')+(p[0]=='我的位置'?'':photo(p[0]))+'</details>'}
+return `<details class="card"><summary class="min-h-[56px] text-2xl font-black cursor-pointer">🗺️ 出門前先看一次（點我打開）</summary>${label=='目的地'?nav(p):''}`+link(`https://www.google.com/maps/dir/?api=1${o?'&origin='+e(o):''}&destination=${e(d)}&travelmode=walking`,'🚶 看走路路線')+(ll?link(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`,`👀 看${LL[p[0]]?label:p[2]+'站'}附近街景`):'')+'<p>街景裡點地上的箭頭可以往前走。看完回到這一頁。</p>'+photo(p[2]+'站出入口')+(p[0]=='我的位置'?'':photo(p[0]))+'</details>'}
 function photo(k){let v='';try{v=localStorage.getItem('photo:'+k)||''}catch(e){}
 return `<div class="mt-4"><p class="font-black text-2xl">📷 ${k}</p><img data-k="${k}" alt="${k}的照片" class="w-full rounded-xl" ${v?`src="${v}"`:'hidden'}><a class="btn block text-center mt-3" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent('台北 '+k)}">🔍 上網看照片</a><label class="btn block text-center mt-3">➕ 放上家人拍的照片<input type="file" accept="image/*" class="sr-only" data-k="${k}" onchange="addPhoto(this)"></label></div>`}
 function addPhoto(el){const f=el.files[0],k=el.dataset.k;if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,800/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const v=c.toDataURL('image/jpeg',.7);document.querySelectorAll('img[data-k]').forEach(x=>{if(x.dataset.k==k){x.src=v;x.hidden=false}});try{localStorage.setItem('photo:'+k,v)}catch(e){alertPhoto(el)}};im.onerror=()=>alertPhoto(el);im.src=r.result};r.readAsDataURL(f)}
 function alertPhoto(el){el.parentElement.insertAdjacentHTML('afterend','<p class="font-black">⚠️ 這張照片無法儲存，請換一張或刪少一些照片。</p>')}
 function resetAll(){window.speechSynthesis&&speechSynthesis.cancel();picks=[];trip=[];P.length=10;mode=0;from.value=to.value='';fs.innerHTML=ts.innerHTML=hs.innerHTML;$('loc').textContent=$('out').innerHTML='';$('back').checked=true;buttons();window.scrollTo({top:0,behavior:'smooth'})}
+function nav(p){const u='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p[0]+' 台北'),a=(m,t)=>`<a class="btn on block text-center mt-3" style="color:var(--bg)" target="_blank" rel="noopener" href="${u}&travelmode=${m}">${t}</a>`;
+return `<div class="card"><h2>🧭 從現在位置去${p[0]}</h2>`+a('walking&dir_action=navigate','🚶 走路導航')+a('transit','🚇 大眾運輸路線')+'</div>'}
 function show(){
 const legs=trip.slice(1).map((B,i)=>info(trip[i],B)),total=legs.reduce((t,l)=>t+l.cost+20,0);
 let h=card(`建議順序（交通約 ${total} 分鐘，不含遊玩）`,rows(trip.map((p,i)=>[i?i+'.':'📍',`${p[0]}（${p[2]}站）`])));
@@ -145,7 +147,7 @@ l.legs.forEach((g,j)=>{const L=LINES[g.l],S=L.s,st=g.st,end=S.indexOf(st[1])>S.i
 body+=card(`搭${br?g.l:g.l+'線'}：${st[0]}站 → ${last}站`,`<p class="text-3xl font-black text-white rounded-xl p-3" style="background:${L.c}">往「${end=='大橋頭'?'迴龍或蘆洲':end}」方向</p><p class="text-4xl font-black rounded-xl p-4 mt-3 bg-yellow-300 text-black border-8 border-red-700">🛑 在「${last}站」下車</p>`+rows([['🚇',br?'找最近電梯的車門上車':'建議搭第 3 節車廂第 2 個門（模擬）'],['🔢',`坐 ${st.length-1} 站`],['🔔',st.length>2?`聽到「${st.at(-2)}」就準備下車`:'上車後就準備下車'],['🚪',`預計${S.indexOf(last)%2?'左':'右'}邊開門（模擬），看車門燈號`]]),L.c);
 const nx=l.legs[j+1];if(nx)body+=card(`在${last}站換車`,rows([['🛗','下車後找電梯'],['👣',`跟著${nx.l=='新北投支線'?'新北投支線':nx.l+'線'}的指標走到月台`]]),LINES[nx.l].c)});
 body+=B[3]?`<div class="card"><h2>選${B[2]}站出口</h2><div id="ex${k}" class="grid2"></div></div><div id="exit${k}"></div>`:card(`${B[2]}站出站後`,rows(parse(B[4])))}
-if(mode!=3)body+=gmap(l.legs.length?stn(B):q(A),q(B)||stn(B),B,'目的地');
+body+=gmap(l.legs.length?stn(B):q(A),q(B)||stn(B),B,'目的地');
 h+=`<details class="card" ${k?'':'open'}><summary class="min-h-[56px] text-2xl font-black cursor-pointer">第 ${k+1} 段：${k?'逛完':''}${A[0]} → ${B[0]}<br><small>👇 點這裡看怎麼走</small><br>${mode==3?'計程車':A[2]+'站 → '+B[2]+'站'}</summary>${body}</details>`});
 $('out').innerHTML=h;legs.forEach((l,k)=>{if($('ex'+k))exit(k,0)});$('out').scrollIntoView({behavior:'smooth'})}
 function exit(k,i){
