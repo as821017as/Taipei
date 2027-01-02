@@ -136,14 +136,52 @@ function alertPhoto(el){el.parentElement.insertAdjacentHTML('afterend','<p class
 function resetAll(){window.speechSynthesis&&speechSynthesis.cancel();picks=[];trip=[];P.length=10;mode=0;from.value=to.value='';fs.innerHTML=ts.innerHTML=hs.innerHTML;$('loc').textContent=$('out').innerHTML='';$('back').checked=true;buttons();window.scrollTo({top:0,behavior:'smooth'})}
 function nav(p){const u='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p[0]+' 台北'),a=(m,t)=>`<a class="btn on block text-center mt-3" style="color:var(--bg)" target="_blank" rel="noopener" href="${u}&travelmode=${m}">${t}</a>`;
 return `<div class="card"><h2>🧭 從現在位置去${p[0]}</h2>`+a('walking&dir_action=navigate','🚶 走路導航')+a('transit','🚇 大眾運輸路線')+'</div>'}
+// 路線示意圖：依車站約略座標繪製
+function routeMap(ls,all){const segs=ls.flatMap(l=>l.legs);if(!segs.length)return'';
+const pos=Object.fromEntries(XY.map(([n,a,o])=>[n,[(o-121)*100700,(25-a)*111000]]));
+const pts=segs.flatMap(g=>g.st.map(n=>pos[n])),X=pts.map(p=>p[0]),Y=pts.map(p=>p[1]);
+const cx=(Math.min(...X)+Math.max(...X))/2,cy=(Math.min(...Y)+Math.max(...Y))/2,w=Math.max(3000,(Math.max(...X)-Math.min(...X))*1.5,(Math.max(...Y)-Math.min(...Y))*1.25),u=w/100;
+const line=(st,c,sw,op)=>`<polyline points="${st.map(n=>pos[n].join()).join(' ')}" fill="none" stroke="${c}" stroke-width="${sw*u}" opacity="${op}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const marks=new Map(),add=(n,t)=>marks.set(n,[...(marks.get(n)||[]),t]);
+if(all)trip.forEach((p,i)=>add(p[2],i?String(i):'起'));else{add(segs[0].st[0],'上車');segs.slice(1).forEach(g=>add(g.st[0],'換車'));add(segs.at(-1).st.at(-1),'下車')}
+let lastY=-1e9;const labels=[...marks].sort((a,b)=>pos[a[0]][1]-pos[b[0]][1]).map(([n,t])=>{const[x,y]=pos[n],left=x>cx,ty=Math.max(y+2*u,lastY+7*u);lastY=ty;
+return `<circle cx="${x}" cy="${y}" r="${2.2*u}" fill="#fff" stroke="#000" stroke-width="${u}"/><text x="${x+(left?-4:4)*u}" y="${ty}" text-anchor="${left?'end':'start'}" font-size="${5*u}" font-weight="900" fill="#000" stroke="#fff" stroke-width="${1.4*u}" paint-order="stroke">${[...new Set(t)].join('、')} ${n}</text>`}).join('');
+return `<div class="card"><h2>🚇 ${all?'全部行程':'這一段'}路線圖</h2><svg viewBox="${cx-w/2} ${cy-w/2} ${w} ${w}" style="width:100%;background:#fff;border-radius:12px;margin-top:8px" role="img" aria-label="捷運規劃路線圖">${Object.values(LINES).map(l=>line(l.s,l.c,.8,.25)).join('')}${segs.map(g=>line(g.st,LINES[g.l].c,2.4,1)).join('')}${segs.flatMap(g=>g.st.map(n=>`<circle cx="${pos[n][0]}" cy="${pos[n][1]}" r="${.7*u}" fill="#fff"/>`)).join('')}${labels}</svg><p>${[...new Set(segs.map(g=>g.l))].map(l=>`<b style="border-bottom:8px solid ${LINES[l].c};margin-right:12px">${l.length>1?l:l+'線'}</b>`).join('')}</p><p>簡化示意圖，不是官方路線圖。${all?'數字是去的順序。':''}</p></div>`}
+// 官方路線圖上的車站像素位置（圖寬 1467、高 2000）
+const MXY=Object.fromEntries("象山,1059,1370 台北101/世貿,993,1370 信義安和,921,1370 大安,835,1370 大安森林公園,776,1370 東門,716,1370 中正紀念堂,621,1370 台大醫院,621,1315 台北車站,621,1266 中山,621,1169 雙連,621,1110 民權西路,621,1050 圓山,621,976 劍潭,621,902 士林,621,842 芝山,621,785 明德,621,722 石牌,584,675 唭哩岸,544,632 奇岩,505,595 北投,464,557 復興崗,394,557 忠義,327,557 關渡,274,519 竹圍,274,457 紅樹林,274,395 淡水,233,339 新北投,515,506 頂埔,299,1912 永寧,299,1849 土城,299,1787 海山,299,1721 亞東醫院,299,1659 府中,299,1595 板橋,299,1533 新埔,307,1459 江子翠,355,1412 龍山寺,473,1362 西門,525,1310 善導寺,678,1266 忠孝新生,735,1266 忠孝復興,835,1266 忠孝敦化,909,1266 國父紀念館,968,1266 市政府,1027,1266 永春,1088,1266 後山埤,1141,1238 昆陽,1184,1193 南港,1246,1190 南港展覽館,1320,1190 動物園,1179,1596 木柵,1108,1596 萬芳社區,1040,1596 萬芳醫院,976,1580 辛亥,971,1521 麟光,964,1467 六張犁,904,1454 科技大樓,838,1427 南京復興,835,1169 中山國中,838,1083 松山機場,838,1011 大直,838,928 劍南路,906,893 西湖,976,893 港墘,1046,893 文德,1116,893 內湖,1186,893 大湖公園,1245,928 葫洲,1295,976 東湖,1320,1043 南港軟體園區,1320,1115 新店,810,1901 新店區公所,810,1836 七張,810,1770 大坪林,810,1700 景美,810,1631 萬隆,810,1568 公館,767,1512 台電大樓,721,1467 古亭,668,1416 小南門,553,1370 北門,539,1230 松江南京,735,1169 台北小巨蛋,908,1169 南京三民,998,1169 松山,1099,1169 南勢角,578,1704 景安,578,1643 永安市場,578,1582 頂溪,578,1534 行天宮,735,1091 中山國小,695,1050 大橋頭,549,1050".split(' ').map(x=>{const[n,a,b]=x.split(',');return[n,[+a,+b]]}));
+const BEND={'龍山寺|西門':'492,1361 503,1355 525,1333','淡水|紅樹林':'260,358 272,373','忠義|關渡':'286,556 276,545','石牌|明德':'612,701 621,713','大直|劍南路':'838,908 844,897 857,893','內湖|大湖公園':'1202,893 1214,898','葫洲|東湖':'1310,991 1319,1010','永春|後山埤':'1112,1266 1124,1258','昆陽|南港':'1199,1190','科技大樓|六張犁':'838,1441 849,1454','六張犁|麟光':'953,1455 963,1461','萬芳醫院|萬芳社區':'979,1590 992,1596','中山國小|行天宮':'721,1051 733,1064','忠孝新生|東門':'735,1329 727,1350','公館|萬隆':'803,1547 810,1560','北門|中山':'539,1185 545,1173 556,1169','小南門|西門':'546,1362 539,1348 539,1322','西門|北門':'539,1310','西門|台北車站':'580,1276 595,1266','江子翠|龍山寺':'398,1371 418,1362','板橋|新埔':'299,1478 303,1465','頂溪|古亭':'578,1510 589,1497'};
+let MAP='',lastLegs=[],zoom=true;try{MAP=localStorage.getItem('mrtmap')||''}catch(e){}
+function fullMap(legs){lastLegs=legs;return mapCard(-1)}
+// k=-1 是全部行程，其他是第 k 段
+function mapCard(k){const all=k<0,ls=all?lastLegs:[lastLegs[k]],segs=ls.flatMap(l=>l.legs);if(!all&&!segs.length)return'';
+const wrap=t=>`<div data-leg="${k}">${t}</div>`;
+const pick='<label class="btn block text-center mt-3">🗺️ '+(MAP?'換一張路線圖':'放上台北捷運全圖（只需一次）')+'<input type="file" accept="image/*" class="sr-only" onchange="loadMap(this)"></label><p class="mapmsg" role="status"></p>';
+if(!MAP)return wrap(`<div class="card"><h2>${all?'台北捷運全圖':'在捷運全圖上看路線'}</h2><p>請選手機裡的台北捷運路線圖（直式完整版）。</p>${pick}</div>`);
+const path=st=>st.map((n,i)=>{const p=st[i-1],r=i&&BEND[n+'|'+p],b=i?(BEND[p+'|'+n]||(r?r.split(' ').reverse().join(' '):'')):'';return(b?b+' ':'')+MXY[n].join()}).join(' ');
+if(all){setTimeout(paintMaps,0);return wrap(`<div class="card"><h2>🗺️ 台北捷運全圖</h2><button class="btn w-full" onclick="zoomMap()">${zoom?'🔍 看整張圖':'🔍 放大看站名'}</button><div class="mapbox" data-x="621" data-y="1266" style="overflow:auto;max-height:75vh;background:#fff;margin-top:8px"><svg viewBox="0 0 1467 2000" style="display:block;width:${zoom?300:100}%" role="img" aria-label="台北捷運全圖"><image width="1467" height="2000"/></svg></div>${pick}</div>`)}
+const marks=new Map(),add=(n,t)=>marks.set(n,[...new Set([...(marks.get(n)||[]),t])]);
+if(all){trip.forEach((p,i)=>add(p[2],i?`第${i}站`:'出發'));ls.forEach(l=>l.legs.slice(1).forEach(g=>add(g.st[0],'換車')))}
+else{add(segs[0].st[0],'上車');segs.slice(1).forEach(g=>add(g.st[0],'換車'));add(segs.at(-1).st.at(-1),'下車')}
+const kind=t=>t.includes('出發')||t.includes('上車')?'#00843d':t.every(x=>x=='換車')?'#6a00c9':'#d00000';
+const rings=[...marks].map(([n,t])=>`<circle cx="${MXY[n][0]}" cy="${MXY[n][1]}" r="17" fill="none" stroke="${kind(t)}" stroke-width="3" opacity=".65"/>`).join('');
+const list=[...marks].map(([n,t])=>`<p class="text-2xl font-black" style="color:${kind(t)};background:#fff;border-radius:8px;padding:0 8px;margin-top:6px">◯ ${t.join('、')}：${n}站</p>`).join('');
+const[x,y]=MXY[segs[0].st[0]];setTimeout(paintMaps,0);
+return wrap(`<div class="card"><h2>🗺️ ${all?'台北捷運全圖':'這一段的捷運路線'}</h2><p>桃紅色是路線，用手指滑動地圖查看。</p><button class="btn w-full" onclick="zoomMap()">${zoom?'🔍 看整張圖':'🔍 放大看站名'}</button><div class="mapbox" data-x="${x}" data-y="${y}" style="overflow:auto;max-height:75vh;background:#fff;margin-top:8px"><svg viewBox="0 0 1467 2000" style="display:block;width:${zoom?300:100}%" role="img" aria-label="標示路線的台北捷運全圖"><image width="1467" height="2000"/><g opacity=".6">${segs.map(g=>`<polyline points="${path(g.st)}" fill="none" stroke="#ff00cc" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</g>${rings}</svg></div>${list}${pick}</div>`)}
+function paintMaps(){document.querySelectorAll('.mapbox').forEach(b=>{const im=b.querySelector('image');if(!im.getAttribute('href'))im.setAttribute('href',MAP);centerMap(b)})}
+function centerMap(b){if(!zoom||!b.clientWidth)return;const k=b.scrollWidth/1467;b.scrollLeft=b.dataset.x*k-b.clientWidth/2;b.scrollTop=b.dataset.y*k-b.clientHeight/2}
+document.addEventListener('toggle',e=>{if(e.target.open&&e.target.querySelectorAll)e.target.querySelectorAll('.mapbox').forEach(centerMap)},true);
+function redraw(){document.querySelectorAll('[data-leg]').forEach(d=>d.outerHTML=mapCard(+d.dataset.leg))}
+function zoomMap(){zoom=!zoom;redraw()}
+function loadMap(el){const file=el.files[0];if(!file)return;const bad=t=>document.querySelectorAll('.mapmsg').forEach(m=>m.textContent=t),r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{if(Math.abs(im.width/im.height-.7335)>.01)return bad('⚠️ 這張圖的比例不同，標示會對不準。請選完整的直式路線圖。');const c=document.createElement('canvas');c.width=1467;c.height=2000;c.getContext('2d').drawImage(im,0,0,1467,2000);MAP=c.toDataURL('image/jpeg',.75);redraw();try{localStorage.setItem('mrtmap',MAP)}catch(e){bad('⚠️ 空間不足，下次要重新選圖。')}};im.onerror=()=>bad('⚠️ 這張圖打不開，請換一張。');im.src=r.result};r.readAsDataURL(file)}
 function show(){
 const legs=trip.slice(1).map((B,i)=>info(trip[i],B)),total=legs.reduce((t,l)=>t+l.cost+20,0);
 let h=card(`建議順序（交通約 ${total} 分鐘，不含遊玩）`,rows(trip.map((p,i)=>[i?i+'.':'📍',`${p[0]}（${p[2]}站）`])));
+lastLegs=legs;
 if(mode==1)h+=card('公車提醒','<p>示範版沒有完整公車路線，仍列捷運走法。可撥 1999 詢問低地板公車。</p>');
 legs.forEach((l,k)=>{const{A,B}=l;let body;
 if(mode==3)body=card('🚖 給司機看',`<p class="text-3xl font-black">我要到<br>${B[0]}</p><p>車資約 ${100+l.n*25} 元（模擬）</p>`);
 else if(!l.legs.length)body=card(`🚶 ${k?'逛完':'離開'}${A[0]}，走到${B[0]}`,`<p>兩地都在${A[2]}站附近，不用搭捷運。走不動就搭計程車。</p>`+rows([...parse(A[5]).slice(0,-1),['🚉',`到${A[2]}站旁不用進站，接著照下面走`],...parse(B[4])]));
-else{body=`<div class="card !border-4 text-2xl font-black">${speakBtn()}<div class="say"><p>🟢 進站：${A[2]}站<br>從${door(A)}進去</p><p class="mt-3">🔴 出站：${B[2]}站<br>走${door(B)}出來</p><p>全票約 ${Math.min(65,20+Math.max(0,l.n-3)*3)} 元（估算）</p></div></div>`;
+else{body=`<div class="card !border-4 text-2xl font-black">${speakBtn()}<div class="say"><p>🟢 進站：${A[2]}站<br>從${door(A)}進去</p><p class="mt-3">🔴 出站：${B[2]}站<br>走${door(B)}出來</p><p>全票約 ${Math.min(65,20+Math.max(0,l.n-3)*3)} 元（估算）</p></div></div>`;body+=mapCard(k);
 body+=card(`🚶 ${k?'逛完':'從'}${A[0]}${k?'，':''}走到${A[2]}站`,rows(parse(A[5])));body+=gmap(q(A),stn(A),A,'出發地');
 body+=card(`在${A[2]}站刷卡進站`,rows([['♿','走無障礙寬閘門'],['💳','敬老卡或悠遊卡貼感應區，聽到嗶聲再走']]));
 l.legs.forEach((g,j)=>{const L=LINES[g.l],S=L.s,st=g.st,end=S.indexOf(st[1])>S.indexOf(st[0])?S.at(-1):S[0],last=st.at(-1),br=g.l=='新北投支線';
@@ -152,6 +190,7 @@ const nx=l.legs[j+1];if(nx)body+=card(`在${last}站換車`,rows([['🛗','下�
 body+=B[3]?`<div class="card"><h2>選${B[2]}站出口</h2><div id="ex${k}" class="grid2"></div></div><div id="exit${k}"></div>`:card(`${B[2]}站出站後`,rows(parse(B[4])))}
 body+=gmap(l.legs.length?stn(B):q(A),q(B)||stn(B),B,'目的地');
 h+=`<details class="card" ${k?'':'open'}><summary class="min-h-[56px] text-2xl font-black cursor-pointer">第 ${k+1} 段：${k?'逛完':''}${A[0]} → ${B[0]}<br><small>👇 點這裡看怎麼走</small><br>${mode==3?'計程車':A[2]+'站 → '+B[2]+'站'}</summary>${body}</details>`});
+if(mode!=3)h+='<details class="card"><summary class="min-h-[56px] text-2xl font-black cursor-pointer">🗺️ 台北捷運全圖（點我打開）</summary>'+mapCard(-1)+'</details>';
 $('out').innerHTML=h;legs.forEach((l,k)=>{if($('ex'+k))exit(k,0)});$('out').scrollIntoView({behavior:'smooth'})}
 function exit(k,i){
 const B=trip[k+1],rec=B[3];
